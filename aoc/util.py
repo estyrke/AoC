@@ -1,5 +1,8 @@
+from datetime import datetime
 import os
+import subprocess
 from typing import Optional, cast
+from pathlib import Path
 from bs4.element import Tag
 from markdownify import MarkdownConverter
 from bs4 import BeautifulSoup
@@ -32,16 +35,47 @@ def convert_tag_to_md(full_html: str, tag: str, index=1) -> Optional[str]:
     if len(matching_tags) < index:
         return None
 
-    description = cast(Tag, matching_tags[index - 1]).decode_contents()
+    description = matching_tags[index - 1].decode_contents()
 
     return MyConverter(heading_style="ATX").convert(description).strip()
+
+
+def get_origin_remote() -> str:
+    result = subprocess.run(
+        ["git", "remote", "get-url", "origin"],
+        check=True,
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+    )
+    remote = result.stdout.strip()
+    if not remote:
+        raise RuntimeError("Git origin remote URL is empty")
+    return remote
+
+
+def get_git_email() -> str:
+    result = subprocess.run(
+        ["git", "config", "user.email"],
+        check=True,
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+    )
+    email = result.stdout.strip()
+    if not email:
+        raise RuntimeError("Git user.email is not configured")
+    return email
 
 
 def create_session():
     s = requests.session()
     if (cookie := session_cookie()) is not None:
         s.cookies.set("session", cookie)
-    s.headers["User-Agent"] = "github.com/estyrke/AoC by emil.styrke@gmail.com"
+
+    repo = get_origin_remote()
+    email = get_git_email()
+    s.headers["User-Agent"] = f"{repo} by {email}"
     return s
 
 
@@ -62,10 +96,7 @@ def leaderboard_url(board_id: str, year: int):
 
 
 def leaderboard_year() -> int:
-    year = os.getenv("PRIVATE_LEADERBOARD_YEAR")
-    if year is None:
-        print("PRIVATE_LEADERBOARD_YEAR environment variable is not set!")
-        return 0
+    year = os.getenv("PRIVATE_LEADERBOARD_YEAR", str(datetime.now().year))
     return int(year)
 
 

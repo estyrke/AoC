@@ -23,7 +23,7 @@ These scripts follow the automation guidelines on the [/r/adventofcode community
 - Outbound calls are only made manually: `aoc_get` checks the login, downloads the input and the puzzle page; `aoc_run` posts answers and re-fetches the puzzle page after part 1 is solved. The leaderboard script caches the data it downloads for 15 minutes.
 - Once inputs are downloaded, they are cached locally on disk. If you suspect your input is corrupted, you can force a new download by deleting the corresponding input file.
 - Answers that are known to be wrong (already rejected, or outside a known too low/too high bound) are never posted again. When the site asks to wait before answering again, `aoc_run` waits as long as it was told and resubmits once.
-- The `User-Agent` header in `aoc.util.create_session()` is set to me since I maintain this repo.
+- The `User-Agent` header in `aoc.util.create_session()` identifies the Git origin remote and configured `user.email`.
 
 Puzzle text and inputs are kept locally but gitignored, as requested by the AoC author.
 
