@@ -4,3 +4,4 @@ __pycache__
 *_input.txt
 .leaderboard_cache/
 uiua/cached_inputs/
+.venv

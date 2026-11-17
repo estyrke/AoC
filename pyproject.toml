@@ -1,45 +1,52 @@
-[tool.poetry]
+[project]
 name = "aoc"
 version = "0.1.0"
 description = "Advent of Code"
-authors = ["Emil Styrke <emil.styrke@gmail.com>"]
+authors = [{ name = "Emil Styrke", email = "emil.styrke@gmail.com" }]
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "requests>=2.31.0,<3",
+    "beautifulsoup4>=4.12,<5",
+    "markdownify>=0.11.6,<0.12",
+    "yachalk>=0.1.5,<0.2",
+    "python-dotenv>=1.0.0,<2",
+    "scikit-image>=0.22.0,<0.23",
+    "sympy>=1.12,<2",
+    "opencv-python>=4.8.1.78,<5",
+    "click>=8.1.7,<9",
+    "z3-solver>=4.12.2.0,<5",
+    "tcod>=16.2.1,<17",
+    "parse>=1.20.0,<2",
+    "advent-of-code-ocr>=1.0.0,<2",
+    "flameprof>=0.4,<0.5",
+    "numpy>=1.26.2,<2",
+    "scipy>=1.11.4,<2",
+    "matplotlib>=3.8.2,<4",
+    "graphviz>=0.20.1,<0.21",
+    "shapely>=2.1.2,<3",
+]
 
-[tool.poetry.dependencies]
-python = ">=3.12,<4.0"
-requests = "^2.31.0"
-markdownify = "^0.11.6"
-yachalk = "^0.1.5"
-python-dotenv = "^1.0.0"
-scikit-image = "^0.22.0"
-sympy = "^1.12"
-opencv-python = "^4.8.1.78"
-click = "^8.1.7"
-z3-solver = "^4.12.2.0"
-tcod = "^16.2.1"
-parse = "^1.20.0"
-advent-of-code-ocr = "^1.0.0"
-flameprof = "^0.4"
-numpy = "^1.26.2"
-scipy = "^1.11.4"
-matplotlib = "^3.8.2"
-graphviz = "^0.20.1"
-shapely = "^2.1.2"
-
-[tool.poetry.group.dev.dependencies]
-ruff = "^0.8.1"
-
-[build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
-
-[tool.poetry.scripts]
+[project.scripts]
 aoc_get = "aoc.get:main"
 aoc_run = "aoc.run:main"
 aoc_leaderboard = "aoc.leaderboard:main"
 
+[dependency-groups]
+dev = ["ruff>=0.8.1,<0.9"]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "aoc"
+module-root = ""
+
 [tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
 extend-select = ["E", "F", "PLW"]
 ignore = ["E741"]
-line-length = 120
 
 [tool.pyrefly]

@@ -7,7 +7,9 @@ Some solutions have been modified after the fact, this may or may not be indicat
 
 ## Helper scripts
 
-There are some scripts to help me. They require some environment variables; they can be set by creating a `.env` file in the repo root with the following contents:
+Dependencies are managed with [uv](https://docs.astral.sh/uv/): run `uv sync` once, then either activate `.venv` or prefix commands with `uv run` (e.g. `uv run aoc_run`).
+
+The scripts require some environment variables; they can be set by creating a `.env` file in the repo root with the following contents:
 
 ```
 SESSION_COOKIE=<adventofcode.com session cookie>
