@@ -5,3 +5,5 @@ __pycache__
 .leaderboard_cache/
 uiua/cached_inputs/
 .venv
+*_puzzle.md
+*_answers.json
