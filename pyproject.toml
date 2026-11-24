@@ -50,7 +50,4 @@ extend-select = ["E", "F", "PLW"]
 ignore = ["E741"]
 
 [tool.pyrefly]
-project-includes = [
-    "**/*.py*",
-    "**/*.ipynb",
-]
+search-path = ["typings", "."]
