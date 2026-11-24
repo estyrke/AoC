@@ -6,11 +6,11 @@ from io import StringIO
 from types import ModuleType
 from typing import Optional
 
-from aoc import log, site
-from aoc.answers import History
-from aoc.get import get, py_value, save_puzzle
-from aoc.legacy_runner import LegacyRunner
-from aoc.paths import Paths
+from . import log, site
+from .answers import History
+from .get import get, py_value, save_puzzle
+from .legacy_runner import LegacyRunner
+from .paths import Paths
 
 logger = log.getLogger(__name__)
 

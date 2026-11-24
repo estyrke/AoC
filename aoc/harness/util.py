@@ -1,15 +1,14 @@
-from datetime import datetime
 import os
 import subprocess
-from typing import Optional, cast
-from pathlib import Path
-from bs4.element import Tag
-from markdownify import MarkdownConverter
-from bs4 import BeautifulSoup
 import textwrap
-from dotenv import load_dotenv
-import requests
+from datetime import datetime
+from pathlib import Path
+from typing import override
 
+import requests
+from bs4 import BeautifulSoup
+from dotenv import load_dotenv
+from markdownify import MarkdownConverter
 
 load_dotenv()
 
@@ -19,16 +18,18 @@ class MyConverter(MarkdownConverter):
     Create a custom MarkdownConverter that adds two newlines after an image
     """
 
-    def convert_p(self, el, text, convert_as_inline):
-        p = textwrap.fill(super().convert_p(el, text, convert_as_inline)) + "\n"
+    @override
+    def convert_p(self, el, text, parent_tags):
+        p = textwrap.fill(super().convert_p(el, text, parent_tags)) + "\n"
         return p
 
-    def convert_li(self, el, text, convert_as_inline):
-        li = textwrap.fill(super().convert_li(el, text, convert_as_inline)) + "\n"
+    @override
+    def convert_li(self, el, text, parent_tags):
+        li = textwrap.fill(super().convert_li(el, text, parent_tags)) + "\n"
         return li
 
 
-def convert_tag_to_md(full_html: str, tag: str, index=1) -> Optional[str]:
+def convert_tag_to_md(full_html: str, tag: str, index=1) -> str | None:
     soup = BeautifulSoup(full_html, "html.parser")
     matching_tags = soup.find_all(tag, limit=index)
 

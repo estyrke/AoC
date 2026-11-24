@@ -1,26 +1,24 @@
+import importlib
+import sys
+import traceback
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
-from . import log
-import sys
-import importlib
 from time import sleep
 from types import ModuleType
 from typing import Optional
 from urllib.parse import urljoin
-import traceback
 
-
-from aoc.util import base_url, convert_tag_to_md, create_session
-from aoc.get import get
-
+from . import log
+from .get import get
+from .util import base_url, convert_tag_to_md, create_session
 
 logger = log.getLogger(__name__)
 
 
 class LegacyRunner:
     def __init__(self, year: int, day: int, part: int):
-        basedir = Path(__file__).parent
+        basedir = Path(__file__).parents[1]
         self.part_filename = basedir / str(year) / f"{day}_{part}.py"
         self.input_filename = basedir / str(year) / f"{day}_input.txt"
         self.answer_url = urljoin(base_url(), f"{year}/day/{day}/answer")

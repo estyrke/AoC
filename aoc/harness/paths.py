@@ -11,7 +11,7 @@ class Paths:
 
     @property
     def dir(self) -> Path:
-        return Path(__file__).parent / str(self.year)
+        return Path(__file__).parents[1] / str(self.year)
 
     @property
     def solution(self) -> Path:

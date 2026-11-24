@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Optional
 
-from aoc.site import Verdict
+from .site import Verdict
 
 
 def _as_int(answer: str) -> Optional[int]:

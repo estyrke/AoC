@@ -1,16 +1,17 @@
-from datetime import datetime, timedelta
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
-from yachalk import chalk
-import click
 
-from aoc.util import (
+import click
+from yachalk import chalk
+
+from .util import (
     create_session,
     leaderboard_id,
+    leaderboard_url,
     leaderboard_year,
     me,
     session_cookie,
-    leaderboard_url,
 )
 
 ME = me()
@@ -28,7 +29,7 @@ def main(day: int | None, count: int):
         print("SESSION_COOKIE enviroment variable not set")
         return
 
-    directory = Path(__file__).parent.parent / ".leaderboard_cache"
+    directory = Path(__file__).parents[2] / ".leaderboard_cache"
     directory.mkdir(exist_ok=True)
 
     board_id = leaderboard_id()

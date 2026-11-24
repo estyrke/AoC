@@ -10,8 +10,7 @@ import requests
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from aoc.util import MyConverter, base_url, create_session, session_cookie
-
+from .util import MyConverter, base_url, create_session, session_cookie
 
 # ---- Dates ----
 
@@ -105,7 +104,7 @@ def example_answer(article: Tag) -> Optional[str]:
     for em in article.find_all("em"):
         if em.find_parent("pre"):
             continue
-        if em.parent.name == "code" and len(em.parent.contents) == 1:
+        if em.parent and em.parent.name == "code" and len(em.parent.contents) == 1:
             candidates.append(em.get_text())
         elif len(em.contents) == 1 and getattr(em.contents[0], "name", None) == "code":
             candidates.append(em.get_text())

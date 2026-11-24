@@ -7,9 +7,9 @@ from logging import StreamHandler
 from pathlib import Path
 from typing import Optional, cast
 
-from aoc import log, site
-from aoc.answers import History
-from aoc.paths import Paths
+from . import log, site
+from .answers import History
+from .paths import Paths
 
 logger = log.getLogger(__name__)
 
