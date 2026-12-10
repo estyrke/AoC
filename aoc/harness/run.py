@@ -4,7 +4,6 @@ import time
 import traceback
 from io import StringIO
 from types import ModuleType
-from typing import Optional
 
 from . import log, site
 from .answers import History
@@ -20,15 +19,16 @@ def fmt_duration(seconds: float) -> str:
 
 
 class Runner:
-    def __init__(self, year: int, day: int, part: Optional[int]):
+    def __init__(self, year: int, day: int, part: int | None):
         self.paths = Paths(year, day)
         self.year = year
         self.day = day
 
-        if not self.paths.solution.exists():
+        if not self.paths.solution.exists() or not self.paths.input.exists():
             get(year, day)
 
         self.history = History(self.paths.answers)
+        self.specific_part = part is not None
         if part is None:
             part = self.history.next_part()
             if part is None:
@@ -110,6 +110,10 @@ class Runner:
             logger.info(f"Day {self.day} complete!")
             return True
 
+        if self.specific_part:
+            logger.info("Executed part 1 specifically, not advancing to part 2")
+            return True
+
         self.answer_part_1 = self.history.correct(1)
         self.part = 2
 
@@ -141,11 +145,11 @@ class Runner:
 
     # ---- Running ----
 
-    def try_load(self) -> Optional[ModuleType]:
+    def try_load(self) -> ModuleType | None:
         try:
             mod = importlib.import_module(self.paths.module)
             importlib.reload(mod)
-        except Exception:
+        except Exception:  # noqa: BLE001
             traceback.print_exc()
             return None
         return mod
@@ -174,7 +178,7 @@ class Runner:
         result = mod.__dict__[f"part{part}"](inp)
         return result, time.perf_counter() - start
 
-    def run_test(self, mod: ModuleType) -> Optional[bool]:
+    def run_test(self, mod: ModuleType) -> bool | None:
         test_input = getattr(mod, f"part{self.part}_test_input", None)
         test_output = getattr(mod, f"part{self.part}_test_output", None)
 
@@ -192,7 +196,7 @@ class Runner:
         except KeyboardInterrupt:
             logger.warning("Interrupted")
             return False
-        except Exception:
+        except Exception:  # noqa: BLE001
             traceback.print_exc()
             return False
 
@@ -214,7 +218,7 @@ class Runner:
                 answer, elapsed = self.call(mod, part, inp, False)
             except KeyboardInterrupt:
                 logger.warning("Interrupted!")
-            except Exception:
+            except Exception:  # noqa: BLE001
                 logger.error(traceback.format_exc())
 
         if answer is not None:
@@ -223,7 +227,7 @@ class Runner:
             logger.warning("No answer...")
         return answer
 
-    def wait_for_change(self, prev_mtime: Optional[float]) -> float:
+    def wait_for_change(self, prev_mtime: float | None) -> float:
         while True:
             mtime = self.paths.solution.stat().st_mtime
             if mtime != prev_mtime:
@@ -240,7 +244,7 @@ USAGE = """usage: aoc_run [<year> <day>] [<part>] [test]
   ... test             run but never post"""
 
 
-def parse_args(argv: list[str]) -> tuple[int, int, Optional[int], bool]:
+def parse_args(argv: list[str]) -> tuple[int, int, int | None, bool]:
     test = "test" in argv
     try:
         nums = [int(a) for a in argv if a != "test"]

@@ -1,8 +1,10 @@
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Literal
 
 import click
+from click import IntRange
 from yachalk import chalk
 
 from .util import (
@@ -19,9 +21,11 @@ FUTURE_TS = (datetime.now() + timedelta(days=1)).timestamp()
 
 
 @click.command()
-@click.option("--day", metavar="DAY", help="sort by completion of DAY")
-@click.option("--count", metavar="N", help="print the top N entries", default=30)
-def main(day: int | None, count: int):
+@click.argument("day", metavar="DAY", help="sort by completion of DAY", default=None)
+@click.argument("part", metavar="PART", help="sort by completion of PART", default=2, type=IntRange(1, 2))
+@click.option("--count", "-n", "-c", metavar="N", help="print the top N entries", default=30)
+@click.option("--wide/--no-wide", "-w", default=False)
+def main(day: int | None, part: Literal[1, 2], count: int, wide: bool):
     """
     Prints a private Advent of Code (https://adventofcode.com/) leaderboard"""
 
@@ -61,10 +65,10 @@ def main(day: int | None, count: int):
         sort_fn = sort_by_local_score
         day = today
     else:
-        sort_fn = sort_by_day(day)
+        sort_fn = sort_by_day(day, part)
     members = sorted(contents["members"].values(), key=sort_fn, reverse=True)
 
-    calculate_stars_str(members, today)
+    calculate_stars_str(members, today, wide)
 
     found_me = False
     for i, m in enumerate(members):
@@ -75,20 +79,24 @@ def main(day: int | None, count: int):
         else:
             name = chalk.white(name)
 
-        day_completion = m["completion_day_level"].get(str(day), dict())
+        day_completion = m["completion_day_level"].get(str(day), {})
         part1_ts = day_completion.get("1", {}).get("get_star_ts", None)
         part2_ts = day_completion.get("2", {}).get("get_star_ts", None)
         part1_time = datetime.fromtimestamp(part1_ts).time() if part1_ts else "---"
         part2_time = datetime.fromtimestamp(part2_ts).time() if part2_ts else "---"
         score = m["local_score"]
         stars = m["stars_str"]
-        print(f"{i+1:3} {score:5} {name:30} {stars:50} {part1_time}  {part2_time}")
+        if wide:
+            star_width = max(len(stars), 50)
+        else:
+            star_width = 50
+        print(f"{i + 1:3} {score:5} {name:30} {stars:{star_width}} {part1_time}  {part2_time}")
 
         if (ME is None or found_me) and i + 1 >= count:
             break
 
 
-def calculate_stars_str(members, day):
+def calculate_stars_str(members, day, wide: bool):
     for i, m in enumerate(members):
         m["stars_str"] = ""
 
@@ -96,29 +104,30 @@ def calculate_stars_str(members, day):
         for part in ["1", "2"]:
             ranked = sorted(
                 members,
-                key=lambda m, part=part: m["completion_day_level"]
-                .get(str(d), {})
-                .get(part, {})
-                .get("get_star_ts", FUTURE_TS),
+                key=lambda m, part=part: (
+                    m["completion_day_level"].get(str(d), {}).get(part, {}).get("get_star_ts", FUTURE_TS)
+                ),
             )
             for i, m in enumerate(ranked):
                 if not m["completion_day_level"].get(str(d), {}).get(part, {}).get("get_star_ts", False):
-                    m["stars_str"] += "-"
-                elif i < 10:
-                    m["stars_str"] += str(i + 1)[-1]
+                    m["stars_str"] += "-- " if wide else "-"
+                elif i < (100 if wide else 10):
+                    m["stars_str"] += format(i + 1, "02")[-2:] + " " if wide else str(i + 1)[-1]
                 else:
-                    m["stars_str"] += "*"
+                    m["stars_str"] += " * " if wide else "*"
 
 
 def sort_by_local_score(m):
     return m["local_score"]
 
 
-def sort_by_day(day: int):
+def sort_by_day(day: int, part: Literal[1, 2]):
     def sort(m):
-        silver_star_ts = m["completion_day_level"].get(str(day), dict()).get("1", {}).get("get_star_ts", FUTURE_TS)
-        gold_star_ts = m["completion_day_level"].get(str(day), dict()).get("2", {}).get("get_star_ts", FUTURE_TS)
-        return -gold_star_ts, -silver_star_ts, m["local_score"]
+        silver_star_ts = m["completion_day_level"].get(str(day), {}).get("1", {}).get("get_star_ts", FUTURE_TS)
+        gold_star_ts = m["completion_day_level"].get(str(day), {}).get("2", {}).get("get_star_ts", FUTURE_TS)
+        if part == 2:
+            return -gold_star_ts, -silver_star_ts, m["local_score"]
+        return -silver_star_ts, m["local_score"]
 
     return sort
 
