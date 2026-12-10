@@ -9,11 +9,6 @@ part1_test_output = None
 def part1(inp: TextIOBase):
     answer = None
 
-    # for line in inp.readlines():
-    # lines = [l for l in inp.readlines()]
-    # for tokens in parse_input(inp, ""):
-    # lines = [tokens for tokens in parse_input(inp, "")]
-
     return answer
 
 
@@ -29,6 +24,7 @@ def part2(inp: TextIOBase):
 
 
 if __name__ == "__main__":
-    inp = "".join(fileinput.input(encoding="utf-8"))
+    with fileinput.input(encoding="utf-8") as f:
+        inp = "".join(f)
     print(part1(StringIO(inp)))
     print(part2(StringIO(inp)))
