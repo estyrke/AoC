@@ -1,6 +1,9 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from io import TextIOBase, TextIOWrapper
+from typing import cast
+
+from aoc.tools import dijkstra
 
 test1 = (
     """########################
@@ -36,7 +39,7 @@ test3 = (
 part1_test_input, part1_test_output = test3
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, order=True)
 class Pos:
     x: int
     y: int
@@ -44,6 +47,9 @@ class Pos:
 
     def __repr__(self):
         return f"Pos(x={self.x}, y={self.y}, obj={chr(self.obj)})"
+
+
+type PosQuad = tuple[Pos, Pos, Pos, Pos]
 
 
 def neigh(map: list[list[str]], pos: Pos):
@@ -87,28 +93,25 @@ def simplify(
     return dict(graph)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, order=True)
 class State:
     pos: Pos
     keys: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, order=True)
 class StateQuad:
-    pos: tuple[Pos, ...]
+    pos: PosQuad
     keys: str
 
 
-def bfs(graph: dict[Pos, list[tuple[Pos, int, str]]], start: Pos, keys: dict[int, Pos]):
-    visited: dict[State, int] = dict()
-    queue = [(State(start, ""), [State(start, "")], 0)]
-    max_keys = 0
-    best = None
-    while queue:
-        state, path, old_dist = queue.pop(0)
-        if state in visited and visited[state] <= old_dist:
-            continue
-        visited[state] = old_dist
+def part1(inp: TextIOWrapper):
+    map, keys, doors, entrance = parse_map(inp)
+
+    graph = simplify(map, [entrance], keys, doors)
+
+    def neigh(state: State) -> list[tuple[State, int]]:
+        neighs = []
         for n, dist, doors in graph[state.pos]:
             if any(door not in state.keys for door in doors.lower()):
                 continue
@@ -117,71 +120,18 @@ def bfs(graph: dict[Pos, list[tuple[Pos, int, str]]], start: Pos, keys: dict[int
                 new_state = State(n, "".join(sorted(s)))
             else:
                 new_state = State(n, state.keys)
+            neighs.append((new_state, dist))
+        return neighs
 
-            new_dist = old_dist + dist
-            if new_state in visited and visited[new_state] <= new_dist:
-                continue
+    dists = dijkstra(State(entrance, ""), neigh)
 
-            if n.obj != ord("@"):
-                if len(new_state.keys) > max_keys:
-                    max_keys = len(new_state.keys)
-                    print(f"New record is {max_keys} keys")
-                if len(new_state.keys) == len(keys):
-                    if best is None or new_dist < best:
-                        print("Found best path", new_dist)
-                        best = new_dist
-                    continue
-
-            queue.append((new_state, path + [new_state], new_dist))
-    return best
-
-
-def bfs_quad(graph: dict[Pos, list[tuple[Pos, int, str]]], starts: tuple[Pos, Pos, Pos, Pos], keys: dict[int, Pos]):
-    visited: dict[StateQuad, int] = dict()
-    queue = [(StateQuad(starts, ""), [StateQuad(starts, "")], 0)]
-    max_keys = 0
-    best = None
-    while queue:
-        state, path, old_dist = queue.pop(0)
-        if state in visited and visited[state] <= old_dist:
+    best = float("inf")
+    for state, dist in dists.items():
+        if len(state.keys) != len(keys):
             continue
-        visited[state] = old_dist
-        for i, bot_pos in enumerate(state.pos):
-            for n, dist, doors in graph[bot_pos]:
-                if any(door not in state.keys for door in doors.lower()):
-                    continue
-                if n.obj != ord("@"):
-                    s = set(state.keys) | {chr(n.obj)}
-                    new_state = StateQuad(state.pos[:i] + (n,) + state.pos[i + 1 :], "".join(sorted(s)))
-                else:
-                    new_state = StateQuad(state.pos[:i] + (n,) + state.pos[i + 1 :], state.keys)
+        best = min(best, dist)
 
-                new_dist = old_dist + dist
-                if new_state in visited and visited[new_state] <= new_dist:
-                    continue
-
-                if n.obj != ord("@"):
-                    if len(new_state.keys) > max_keys:
-                        max_keys = len(new_state.keys)
-                        print(f"New record is {max_keys} keys")
-                    if len(new_state.keys) == len(keys):
-                        if best is None or new_dist < best:
-                            print("Found best path", new_dist)
-                            best = new_dist
-                        continue
-
-                queue.append((new_state, path + [new_state], new_dist))
     return best
-
-
-def part1(inp: TextIOWrapper):
-    map, keys, doors, entrance = parse_map(inp)
-
-    graph = simplify(map, [entrance], keys, doors)
-    # pprint(graph)
-    answer = bfs(graph, entrance, keys)
-
-    return answer
 
 
 part2_test_input = """#############
@@ -211,16 +161,39 @@ def part2(inp: TextIOWrapper):
 
     graph = simplify(map, list(entrances), keys, doors)
     # pprint(graph)
-    answer = bfs_quad(graph, entrances, keys)
+
+    def neigh_fn(state: StateQuad) -> list[tuple[StateQuad, int]]:
+        neighs = []
+        for i, bot_pos in enumerate(state.pos):
+            for n, dist, doors in graph[bot_pos]:
+                if any(door not in state.keys for door in doors.lower()):
+                    continue
+                if n.obj != ord("@"):
+                    s = set(state.keys) | {chr(n.obj)}
+                    new_state = StateQuad(cast(PosQuad, state.pos[:i] + (n,) + state.pos[i + 1 :]), "".join(sorted(s)))
+                else:
+                    new_state = StateQuad(cast(PosQuad, state.pos[:i] + (n,) + state.pos[i + 1 :]), state.keys)
+
+                neighs.append((new_state, dist))
+        return neighs
+
+    dists = dijkstra(StateQuad(entrances, ""), neigh_fn)
+
+    answer = float("inf")
+    for state, dist in dists.items():
+        if len(state.keys) != len(keys):
+            continue
+        answer = min(answer, dist)
 
     return answer
 
 
 def parse_map(inp: TextIOBase):
-    map = [list(l) for l in inp.readlines()]
+    map = [list(l) for l in inp]
     keys: dict[int, Pos] = {}
     doors: dict[int, Pos] = {}
 
+    entrance = None
     for y, row in enumerate(map):
         for x, cell in enumerate(row):
             if cell == "@":

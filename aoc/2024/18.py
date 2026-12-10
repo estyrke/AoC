@@ -1,5 +1,7 @@
-from io import StringIO, TextIOBase
 import sys
+from io import StringIO, TextIOBase
+
+from aoc.tools import bfs
 
 part1_test_input = """5,4
 4,2
@@ -32,26 +34,6 @@ part1_test_output = 22
 IS_TEST: bool = False
 
 
-def bfs(map, pos, target):
-    q = [(pos, [pos])]
-    seen = set()
-    while q:
-        (x, y), path = q.pop(0)
-        if (x, y) in seen:
-            continue
-        seen.add((x, y))
-        if (x, y) == target:
-            return len(path) - 1
-        for dx, dy in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
-            nx, ny = x + dx, y + dy
-            if nx < 0 or ny < 0 or nx >= len(map[0]) or ny >= len(map):
-                continue
-            if map[ny][nx] == "#":
-                continue
-            q.append(((nx, ny), path + [(nx, ny)]))
-    return None
-
-
 def part1(inp: TextIOBase):
     if IS_TEST:
         w, h = 7, 7
@@ -60,14 +42,26 @@ def part1(inp: TextIOBase):
         w, h = 71, 71
         steps = 1024
 
-    bytes = [tuple(int(b) for b in l.split(",")) for l in inp.readlines()]
+    bytes = [tuple(int(b) for b in l.split(",")) for l in inp]
 
     map = [["." for _ in range(w)] for _ in range(h)]
     for i in range(steps):
         x, y = bytes[i]
         map[y][x] = "#"
 
-    return bfs(map, (0, 0), (w - 1, h - 1))
+    def neigh_fn(pos: tuple[int, int]) -> list[tuple[int, int]]:
+        neigh = []
+        x, y = pos
+        for dx, dy in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
+            nx, ny = x + dx, y + dy
+            if nx < 0 or ny < 0 or nx >= len(map[0]) or ny >= len(map):
+                continue
+            if map[ny][nx] == "#":
+                continue
+            neigh.append((nx, ny))
+        return neigh
+
+    return bfs((0, 0), neigh_fn, lambda pos: pos == (w - 1, h - 1))
 
 
 part2_test_input = part1_test_input
@@ -81,7 +75,7 @@ def part2(inp: TextIOBase):
     else:
         w, h = 71, 71
 
-    bytes = [tuple(int(b) for b in l.split(",")) for l in inp.readlines()]
+    bytes = [tuple(int(b) for b in l.split(",")) for l in inp]
 
     max_steps = len(bytes)
     min_steps = 0
@@ -92,7 +86,20 @@ def part2(inp: TextIOBase):
         for i in range(curr_steps):
             x, y = bytes[i]
             map[y][x] = "#"
-        res = bfs(map, (0, 0), (w - 1, h - 1))
+
+        def neigh_fn(pos: tuple[int, int], map=map) -> list[tuple[int, int]]:
+            neigh = []
+            x, y = pos
+            for dx, dy in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
+                nx, ny = x + dx, y + dy
+                if nx < 0 or ny < 0 or nx >= len(map[0]) or ny >= len(map):
+                    continue
+                if map[ny][nx] == "#":
+                    continue
+                neigh.append((nx, ny))
+            return neigh
+
+        res = bfs((0, 0), neigh_fn, lambda pos: pos == (w - 1, h - 1))
         if res is None:
             max_steps = curr_steps
         else:

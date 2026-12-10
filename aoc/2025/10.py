@@ -1,6 +1,9 @@
 import fileinput
 from io import StringIO, TextIOBase
-from z3 import Optimize, Int, Sum, IntNumRef
+
+from z3 import Int, IntNumRef, Optimize, Sum
+
+from aoc.tools import bfs
 
 part1_test_input = """[.##.] (3) (1,3) (2) (2,3) (0,2) (0,1) {3,5,4,7}
 [...#.] (0,2,3,4) (2,3) (0,4) (0,1,2) (1,2,3,4) {7,5,12,7,2}
@@ -9,33 +12,24 @@ part1_test_input = """[.##.] (3) (1,3) (2) (2,3) (0,2) (0,1) {3,5,4,7}
 part1_test_output = 7
 
 
-def bfs(btns: list[list[int]], target: tuple[bool, ...]):
-    q = [((False,) * len(target), [(False,) * len(target)])]
-    seen = set()
-    while q:
-        state, path = q.pop(0)
-        if state in seen:
-            continue
-        seen.add(state)
-        if state == target:
-            return len(path) - 1
-        for btn in btns:
-            new_state = tuple(not l if i in btn else l for i, l in enumerate(state))
-            if new_state not in seen:
-                q.append((new_state, path + [new_state]))
-    raise RuntimeError(f"No path for target {target} using {btns}")
-
-
 def part1(inp: TextIOBase):
     answer = 0
 
-    for line in inp.readlines():
+    for line in inp:
         pars = line.strip().split()
         btn = pars[0].strip("[]")
         wiring = [[int(y) for y in x.strip("()").split(",")] for x in pars[1:-1]]
         _jolt = [int(x) for x in pars[-1].strip("{}").split(",")]
 
-        answer += bfs(wiring, tuple(c == "#" for c in btn))
+        def neigh_fn(state: tuple[bool, ...], wiring=wiring):
+            neigh = []
+            for btn in wiring:
+                neigh.append(tuple(not l if i in btn else l for i, l in enumerate(state)))
+            return neigh
+
+        answer += bfs(
+            (False,) * len(btn), neigh_fn, lambda state, btn=btn: state == tuple(c == "#" for c in btn), raise_exc=True
+        )
 
     return answer
 
@@ -48,7 +42,7 @@ part2_test_output = 33
 def part2(inp: TextIOBase):
     answer = 0
 
-    for line in inp.readlines():
+    for line in inp:
         pars = line.strip().split()
         wiring = [[int(y) for y in x.strip("()").split(",")] for x in pars[1:-1]]
         jolt = [int(x) for x in pars[-1].strip("{}").split(",")]
@@ -83,6 +77,7 @@ def part2(inp: TextIOBase):
 
 
 if __name__ == "__main__":
-    inp = "".join(fileinput.input(encoding="utf-8"))
+    with fileinput.input(encoding="utf-8") as f:
+        inp = "".join(f)
     print(part1(StringIO(inp)))
     print(part2(StringIO(inp)))
