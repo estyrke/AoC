@@ -1,9 +1,8 @@
+import sys
 from collections import defaultdict
 from functools import cache
 from io import StringIO, TextIOBase
 from itertools import product
-import sys
-
 
 part1_test_input = """029A
 980A
@@ -81,19 +80,51 @@ def directional_sequences2(code: str):
 def part1(inp: TextIOBase):
     answer = 0
 
-    codes: list[str] = [l.strip() for l in inp.readlines()]
+    codes: list[str] = [l.strip() for l in inp]
 
     answer = 0
     for code in codes:
         print("code", code)
         numeric = int(code[:-1])
-        length = run_robots2(code, 3)
+        # length = run_robots2(code, 2)
+        length = run_topdown(code, 2)
         print(f"{code=}, {numeric=}, {length=}")
         assert length is not None
         answer += numeric * length
         # return None
 
     return answer
+
+
+@cache
+def cost(start: str, end: str, depth: int) -> int:
+    if depth == 0:
+        return 1
+
+    min_cost = None
+    if start == end:
+        seqs = [""]
+    else:
+        seqs = directional_neighbors[start][end]
+
+    for seq in seqs:
+        term_seq = seq + "A"
+        new_cost = sum(cost(a, b, depth - 1) for a, b in zip("A" + term_seq, term_seq))
+        min_cost = min(min_cost or new_cost, new_cost)
+
+    assert min_cost
+    return min_cost
+
+
+def run_topdown(code: str, steps: int):
+    first_robot_seqs = numeric_sequences(code)
+
+    min_cost = None
+    for seq in first_robot_seqs:
+        new_cost = sum(cost(a, b, steps) for a, b in zip("A" + seq, seq))
+        min_cost = min(min_cost or new_cost, new_cost)
+
+    return min_cost
 
 
 def run_robots2(code: str, steps: int):
@@ -126,13 +157,14 @@ part2_test_output = None
 
 def part2(inp: TextIOBase):
     answer = 0
-    codes: list[str] = [l.strip() for l in inp.readlines()]
+    codes: list[str] = [l.strip() for l in inp]
 
     for code in codes:
         numeric = int(code[:-1])
         print("code", code)
         numeric = int(code[:-1])
-        length = run_robots2(code, 25)
+        # length = run_robots2(code, 25)
+        length = run_topdown(code, 25)
         assert length is not None
         print(f"{code=}, {numeric=}, {length=}")
         answer += numeric * length
