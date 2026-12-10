@@ -1,6 +1,5 @@
 import inspect
-from collections.abc import Callable
-from io import TextIOBase
+from collections.abc import Callable, Iterable
 from typing import TypeIs, TypeVar
 
 CellT = TypeVar("CellT")
@@ -36,9 +35,9 @@ class Grid[CellT]:
     """
 
     def __init__(
-        self, inp: TextIOBase, *, width=None, transform: Transform[CellT] | TransformWithPos[CellT] = lambda x: x
+        self, inp: Iterable[str], *, width=None, transform: Transform[CellT] | TransformWithPos[CellT] = lambda x: x
     ):
-        rows = [list(l.strip()) for l in inp.readlines()]
+        rows = [list(l.strip()) for l in inp]
         assert all(len(r) == len(rows[0]) for r in rows), "Row lengths differ"
 
         if width is not None:
@@ -83,3 +82,9 @@ class Grid[CellT]:
             for dx in (-1, 0, 1)
             if (dy != 0 or dx != 0) and 0 <= y + dy < self.height and 0 <= x + dx < self.width
         ]
+
+    def print(self):
+        for y in range(self.height):
+            for x in range(self.width):
+                print(self.raw[y][x], end="")
+            print()
