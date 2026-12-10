@@ -8,7 +8,7 @@
       "name": "Python: AoC run",
       "type": "debugpy",
       "request": "launch",
-      "module": "aoc.run",
+      "module": "aoc.harness.run",
       "args": ["${input:year}", "${input:day}", "${input:part}", "test"]
     },
     {
